@@ -15,6 +15,7 @@
 
 pub mod delegation;
 pub mod jwt;
+pub mod oidc;
 pub mod sso_binding;
 pub mod sso_identity;
 pub mod token;

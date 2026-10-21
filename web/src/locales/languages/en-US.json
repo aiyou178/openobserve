@@ -4409,7 +4409,8 @@
       "aiAssistant": "AI assistant",
       "other": "Other",
       "thanks": "Thanks for telling us!"
-    }
+    },
+    "source": "Source"
   },
   "user": {
     "subtitle": "People who can sign in to {org}.",

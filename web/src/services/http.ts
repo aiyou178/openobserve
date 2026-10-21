@@ -18,6 +18,7 @@ import {
   removeFailedResourceRequest,
   type RecentResourceRequest,
 } from "@/components/commandPalette/useRecentlyViewed";
+import { ossOidc, oidcActive, logoutOidc } from "./ossOidc";
 import store from "../stores";
 import type { AxiosInstance } from "axios";
 import axios from "axios";
@@ -133,6 +134,13 @@ export const refreshSession = (): Promise<"refreshed" | "expired"> => {
 // Exported so streaming (fetch-based) requests that bypass the axios interceptor
 // can participate in the same token-refresh flow.
 export const attemptTokenRefresh = (requestUrl: string = ""): Promise<RefreshOutcome> => {
+  if (oidcActive()) {
+    return logoutOidc()
+      .finally(() => {
+        expireSession(store, { toLogin: true });
+      })
+      .then(() => Promise.reject(new Error("Session expired")));
+  }
   // Avoid infinite loops for auth endpoints
   if (
     requestUrl.includes("/config/dex_login") ||
@@ -225,6 +233,10 @@ const http = ({ headers } = {} as any) => {
     // A retry after a token refresh reuses its config, so it keeps the page that first asked.
     requestConfig.accessRouteKey ??= currentAccessRouteKey();
     requestConfig.startedAt = Date.now();
+    if (oidcActive()) {
+      requestConfig.headers.delete("Authorization");
+      requestConfig.headers.set("x-o2-csrf", ossOidc.csrf ?? "");
+    }
     requestConfig.recentResourceRequest ??= captureRecentResourceRequest(
       requestConfig.url ?? "",
       requestConfig.method ?? "get",
@@ -256,6 +268,10 @@ const http = ({ headers } = {} as any) => {
           case 400:
             break;
           case 401: {
+            if (oidcActive()) {
+              void attemptTokenRefresh(error.config?.url).catch(() => {});
+              return Promise.reject(error);
+            }
             if (error.config?.anonymous) return Promise.reject(error);
             if (error.config?.assistantManaged) return retryAssistantAfterRefresh(instance, error);
             const responseUrl: string = error.request?.responseURL || error.config?.url || "";

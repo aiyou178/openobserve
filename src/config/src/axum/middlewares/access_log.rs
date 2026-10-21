@@ -31,7 +31,7 @@ use tower::{Layer, Service};
 const SHARE_TOKEN_PREFIX: usize = 6;
 
 /// Request headers whose value is a credential and is never written to the log.
-const REDACTED_REQUEST_HEADERS: [&str; 7] = [
+const REDACTED_REQUEST_HEADERS: [&str; 8] = [
     "authorization",
     "proxy-authorization",
     "cookie",
@@ -39,6 +39,7 @@ const REDACTED_REQUEST_HEADERS: [&str; 7] = [
     "x-o2-mcp",
     "webhook-signature",
     "dd-api-key",
+    "x-o2-csrf",
 ];
 /// Workflow hook credentials; a URL value starting with one, in any case or encoding, is cut.
 const HOOK_CREDENTIAL_PREFIXES: [&str; 2] = ["o2wh_", "whsec_"];
@@ -289,11 +290,17 @@ where
                 if this.format.contains("}o") {
                     for cap in RE_RES_HEADER.captures_iter(&this.format.clone()) {
                         let header_name = &cap[1];
-                        let header_value = response_headers
-                            .iter()
-                            .find(|(name, _)| name.eq_ignore_ascii_case(header_name))
-                            .map(|(_, value)| value.as_str())
-                            .unwrap_or("-");
+                        let header_value = if header_name.eq_ignore_ascii_case("set-cookie")
+                            || header_name.eq_ignore_ascii_case("location")
+                        {
+                            "[REDACTED]"
+                        } else {
+                            response_headers
+                                .iter()
+                                .find(|(name, _)| name.eq_ignore_ascii_case(header_name))
+                                .map(|(_, value)| value.as_str())
+                                .unwrap_or("-")
+                        };
                         log_message =
                             log_message.replace(&format!("%{{{}}}o", header_name), header_value);
                     }
@@ -310,6 +317,10 @@ where
 
 /// `url` as the access log may write it, with every known credential in it cut.
 pub fn mask_log_url(url: &str) -> String {
+    let path = url.split(['?', '#']).next().unwrap_or(url);
+    if path.contains("/auth/oidc/") {
+        return mask_share_tokens(path);
+    }
     let masked = mask_slack_callback_query(&mask_share_tokens(url));
     if let Some((path, _)) = masked.split_once('?')
         && path.trim_end_matches('/').ends_with("/resources/_search")

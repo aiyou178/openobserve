@@ -561,7 +561,13 @@ where
 
     #[cfg(not(feature = "enterprise"))]
     async fn from_request_parts(parts: &mut Parts, _state: &S) -> Result<Self, Self::Rejection> {
-        let auth_str = extract_auth_str_from_headers(&parts.headers).await;
+        let auth_str = if parts.headers.contains_key(http::header::AUTHORIZATION) {
+            auth_str_from_authorization(&parts.headers).await
+        } else if has_oidc_session_cookie(&parts.headers) {
+            String::new()
+        } else {
+            extract_auth_str_from_headers(&parts.headers).await
+        };
 
         // if let Some(auth_header) = parts.headers.get("Authorization") {
         if !auth_str.is_empty() {
@@ -731,6 +737,40 @@ fn extract_cookies_from_headers(headers: &HeaderMap) -> HashMap<&str, &str> {
     cookie_map
 }
 
+async fn auth_str_from_authorization(headers: &HeaderMap) -> String {
+    let Some(auth_header) = headers.get(http::header::AUTHORIZATION) else {
+        return String::new();
+    };
+    let Ok(auth_str) = auth_header.to_str() else {
+        return String::new();
+    };
+    if let Some(session_key) = auth_str.strip_prefix("session ") {
+        resolve_session(session_key).await
+    } else if let Some(resolved) = forwarded_native_session(auth_str).await {
+        resolved
+    } else {
+        reject_forged_session_marker(auth_str.to_owned())
+    }
+}
+
+/// An SSO session never falls back to the legacy cookies; the router's SSO middleware owns it.
+#[cfg(not(feature = "enterprise"))]
+fn has_oidc_session_cookie(headers: &HeaderMap) -> bool {
+    headers
+        .get_all(http::header::COOKIE)
+        .iter()
+        .any(|value| {
+            value.to_str().is_ok_and(|value| {
+                value.split(';').any(|cookie| {
+                    cookie
+                        .trim()
+                        .split_once('=')
+                        .is_some_and(|(name, _)| name == "o2_oidc_session")
+                })
+            })
+        })
+}
+
 pub async fn extract_auth_str_from_headers(headers: &HeaderMap) -> String {
     let cookies = extract_cookies_from_headers(headers);
     if let Some(cookie) = cookies.get("auth_tokens") {
@@ -757,17 +797,8 @@ pub async fn extract_auth_str_from_headers(headers: &HeaderMap) -> String {
     } else if let Some(cookie) = cookies.get("auth_ext") {
         let val = config::utils::base64::decode_raw(cookie).unwrap_or_default();
         reject_forged_session_marker(std::str::from_utf8(&val).unwrap_or_default().to_string())
-    } else if let Some(auth_header) = headers.get("Authorization") {
-        let Ok(auth_str) = auth_header.to_str() else {
-            return String::new();
-        };
-        if let Some(session_key) = auth_str.strip_prefix("session ") {
-            resolve_session(session_key).await
-        } else if let Some(resolved) = forwarded_native_session(auth_str).await {
-            resolved
-        } else {
-            reject_forged_session_marker(auth_str.to_owned())
-        }
+    } else if headers.contains_key(http::header::AUTHORIZATION) {
+        auth_str_from_authorization(headers).await
     } else {
         String::new()
     }
@@ -1750,5 +1781,47 @@ mod tests {
                 "{forwarded}"
             );
         }
+    }
+
+    #[cfg(not(feature = "enterprise"))]
+    #[tokio::test]
+    async fn explicit_machine_authorization_wins_while_sso_blocks_legacy_cookie_fallback() {
+        let tokens = config::utils::base64::encode(
+            r#"{"access_token":"Basic stale-browser","refresh_token":""}"#,
+        );
+        let cookie = format!("auth_tokens={tokens}; o2_oidc_session=malformed");
+        let request = http::Request::builder()
+            .uri("/api/default/v1/logs")
+            .header(http::header::COOKIE, &cookie)
+            .header(http::header::AUTHORIZATION, "Basic explicit-machine")
+            .body(())
+            .unwrap();
+        let (mut parts, _) = request.into_parts();
+        assert_eq!(
+            AuthExtractor::from_request_parts(&mut parts, &())
+                .await
+                .ok()
+                .unwrap()
+                .auth,
+            "Basic explicit-machine"
+        );
+        parts.headers.remove(http::header::AUTHORIZATION);
+        assert!(
+            AuthExtractor::from_request_parts(&mut parts, &())
+                .await
+                .is_err()
+        );
+        parts.headers.insert(
+            http::header::COOKIE,
+            format!("auth_tokens={tokens}").parse().unwrap(),
+        );
+        assert_eq!(
+            AuthExtractor::from_request_parts(&mut parts, &())
+                .await
+                .ok()
+                .unwrap()
+                .auth,
+            "Basic stale-browser"
+        );
     }
 }
