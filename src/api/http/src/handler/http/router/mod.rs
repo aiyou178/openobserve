@@ -466,12 +466,6 @@ pub(crate) fn matched_route(request: &Request) -> Option<String> {
 /// Pair it with `password_policy_middleware` layered inside it on every router that uses it: this
 /// one answers who the caller is, that one whether their password still entitles them to be here.
 pub async fn auth_middleware(request: Request, next: Next) -> Response {
-    if openobserve_api_common::auth::oidc::has_session_cookie(request.headers())
-        && !request.headers().contains_key(header::AUTHORIZATION)
-    {
-        return crate::handler::http::oidc::authenticate(request, next).await;
-    }
-
     // Extract request data FIRST, before any async calls
     // This ensures the future is Send because RequestData is Send + Sync
     let req_data = RequestData {
@@ -493,6 +487,13 @@ pub async fn auth_middleware(request: Request, next: Next) -> Response {
         .get(header::AUTHORIZATION)
         .and_then(|v| v.to_str().ok())
         .is_some_and(|v| v.starts_with("Bearer "));
+
+    if openobserve_api_common::auth::oidc::has_session_cookie(&parts.headers)
+        && !parts.headers.contains_key(header::AUTHORIZATION)
+    {
+        return crate::handler::http::oidc::authenticate(Request::from_parts(parts, body), next)
+            .await;
+    }
     let auth_info = match AuthExtractor::from_request_parts(&mut parts, &()).await {
         Ok(info) => info,
         Err(e) => return maybe_add_mcp_www_authenticate(&uri, e.into_response(), bearer_sent),
@@ -5389,6 +5390,17 @@ mod tests {
             let status = app.clone().oneshot(request).await.unwrap().status();
             assert_eq!(status, expected, "{uri}");
         }
+        let authenticated = Router::new()
+            .route("/{org_id}/kv/{key}", get(|| async { "secret" }))
+            .layer(middleware::from_fn(auth_middleware));
+        let request = Request::get("/v2/kv/folders")
+            .header(header::COOKIE, "o2_oidc_session=malformed")
+            .body(Body::empty())
+            .unwrap();
+        assert_eq!(
+            authenticated.oneshot(request).await.unwrap().status(),
+            StatusCode::FORBIDDEN
+        );
         let nested = Router::new().nest(
             "/api",
             Router::new()
