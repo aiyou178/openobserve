@@ -84,6 +84,13 @@ export default function (store: any) {
   const router = createRouter(routerMap);
 
   router.beforeEach(async (to: any, from: any, next: any) => {
+    // Public routes (unauthenticated viewer plane) opt out of the auth guard
+    // entirely — never redirect an anonymous visitor to /login.
+    if (to.meta && to.meta.public) {
+      next();
+      return;
+    }
+
     try {
       const session = await bootstrapOidc();
       if (session.enabled && session.authenticated && session.user) {
@@ -130,13 +137,6 @@ export default function (store: any) {
     }
 
     const isAuthenticated = store.state.loggedIn;
-
-    // Public routes (unauthenticated viewer plane) opt out of the auth guard
-    // entirely — never redirect an anonymous visitor to /login.
-    if (to.meta && to.meta.public) {
-      next();
-      return;
-    }
 
     // A signed-in user has no use for the login page; /signup lands here via its redirect.
     if (to.path === "/login") {
