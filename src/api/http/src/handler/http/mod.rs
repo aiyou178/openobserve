@@ -14,7 +14,6 @@
 // along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 use openobserve_api_common::auth;
+pub mod oidc;
 pub mod request;
 pub mod router;
-
-pub mod oidc;

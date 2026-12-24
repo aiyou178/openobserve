@@ -111,7 +111,7 @@ class ReleaseToolingTests(unittest.TestCase):
                 server.shutdown()
                 thread.join()
 
-    def test_generated_build_info_header_identifies_release_upstream(self):
+    def test_generated_build_info_header_identifies_development_upstream(self):
         dockerfile = (TOOLS / 'Dockerfile.binaries').read_text()
         block = re.search(r'(?ms)^\s*\{ \\\n(.*?)^\s*\} > /build-output/BUILD-INFO\.txt',
                           dockerfile)
@@ -119,16 +119,27 @@ class ReleaseToolingTests(unittest.TestCase):
         commands = '\n'.join(line.strip().removesuffix(' \\')
                              for line in block[1].splitlines()
                              if line.strip().startswith('printf '))
-        environment = dict(os.environ, VERSION=VERSION, SOURCE_REVISION='a' * 40,
-                           target='x86_64-unknown-linux-gnu',
-                           RUST_TOOLCHAIN_PIN='nightly-2026-10-24',
-                           RUST_TOOLCHAIN='nightly-2026-10-24')
-        generated = subprocess.check_output(['sh', '-c', commands], env=environment, text=True)
-        header = dict(line.split('=', 1) for line in generated.splitlines())
-        upstream_tag = '.'.join(VERSION.split('.')[:3])
-        expected = subprocess.check_output(['git', 'rev-parse', upstream_tag + '^{}'],
-                                           cwd=ROOT, text=True).strip()
-        self.assertEqual(header['upstream_base'], expected)
+        generated = {}
+        for version in [VERSION, 'v9.9.9.9']:
+            environment = dict(os.environ, VERSION=version, SOURCE_REVISION='a' * 40,
+                               target='x86_64-unknown-linux-gnu',
+                               RUST_TOOLCHAIN_PIN='nightly-2026-10-24',
+                               RUST_TOOLCHAIN='nightly-2026-10-24')
+            output = subprocess.check_output(['sh', '-c', commands], env=environment, text=True)
+            generated[version] = dict(line.split('=', 1) for line in output.splitlines())
+        # The base belongs to the tree, so it must not follow the fork VERSION.
+        header = generated[VERSION]
+        self.assertEqual(header['upstream_base'], generated['v9.9.9.9']['upstream_base'])
+        self.assertEqual(header['version'], VERSION)
+        # Resolved from the tag in this repository, never from VERSION.
+        base = subprocess.check_output(['git', 'rev-parse', 'v1.3.0^{}'],
+                                       cwd=ROOT, text=True).strip()
+        self.assertEqual(base, 'ca080989783d8b70f85b97529e874ba632ecc5e2')
+        self.assertEqual(header['upstream_tag'], 'v1.3.0')
+        self.assertEqual(header['upstream_base'], base)
+        ancestor = subprocess.run(['git', 'merge-base', '--is-ancestor', base, 'HEAD'],
+                                  cwd=ROOT).returncode == 0
+        self.assertTrue(ancestor, 'the declared base must be in the history of this tree')
 
 
 if __name__ == '__main__':

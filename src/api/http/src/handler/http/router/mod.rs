@@ -4273,18 +4273,6 @@ mod tests {
         assert_eq!(resource_search_audit_query(&no_query), "");
     }
 
-    /// A router node merges `basic_routes()` beside its catch-all proxy
-    /// `/api/{*path}`, and axum **panics at registration** — not at request
-    /// time — when a parameter and a wildcard sit at the same position. So
-    /// `/api/{org_id}/...` in `basic_routes` crash-loops every router pod on
-    /// startup, while every single-node deployment stays perfectly healthy.
-    ///
-    /// That asymmetry is why this shipped: nothing in the test suite or in
-    /// local development builds the router-role tree. This test does.
-    ///
-    /// A **static** second segment does not conflict, which is why every
-    /// token-authenticated route here lives under `/api/v2/`. If you add one,
-    /// it must too.
     #[tokio::test]
     async fn malformed_sso_cookie_cannot_fall_back_to_legacy_cookie_or_identity_headers() {
         use axum::body::Body;
@@ -4332,6 +4320,18 @@ mod tests {
         assert!(!response.headers().contains_key(header::LOCATION));
     }
 
+    /// A router node merges `basic_routes()` beside its catch-all proxy
+    /// `/api/{*path}`, and axum **panics at registration** — not at request
+    /// time — when a parameter and a wildcard sit at the same position. So
+    /// `/api/{org_id}/...` in `basic_routes` crash-loops every router pod on
+    /// startup, while every single-node deployment stays perfectly healthy.
+    ///
+    /// That asymmetry is why this shipped: nothing in the test suite or in
+    /// local development builds the router-role tree. This test does.
+    ///
+    /// A **static** second segment does not conflict, which is why every
+    /// token-authenticated route here lives under `/api/v2/`. If you add one,
+    /// it must too.
     #[test]
     fn test_basic_routes_cannot_conflict_with_the_router_catch_all() {
         // Registration is where the panic would happen, so building it is the

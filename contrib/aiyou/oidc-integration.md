@@ -1,8 +1,9 @@
 # OIDC operator guide
 
 This public fork adds an independently implemented OpenID Connect relying party
-to OpenObserve OSS. It is based on upstream `v1.2.0`
-(`511456cd4a3169fc131b18ff3d8f59206df0ec5a`), with fork release v1.2.0.1.
+to OpenObserve OSS. The latest fork release, v1.2.0.1, is based on upstream `v1.2.0`
+(`511456cd4a3169fc131b18ff3d8f59206df0ec5a`). The current development baseline is upstream
+`v1.3.0` (`ca080989783d8b70f85b97529e874ba632ecc5e2`), which is not released yet.
 It does not enable private Enterprise modules or replace the upstream license.
 See [the fork README](../../README.md) and [中文说明](../../README.zh-CN.md).
 
