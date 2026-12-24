@@ -9,7 +9,7 @@
 
 **最新 fork 版本：** [`v1.2.0.1`](https://github.com/aiyou178/openobserve/tree/v1.2.0.1)，基于上游 [`v1.2.0` / `511456cd`](https://github.com/openobserve/openobserve/tree/v1.2.0)
 
-**开发基线：** 上游 [`v1.3.0` / `ca080989`](https://github.com/openobserve/openobserve/tree/v1.3.0)（`dev` 分支，尚未发布）
+**开发基线：** 上游 [`v1.3.0` / `ca080989`](https://github.com/openobserve/openobserve/tree/v1.3.0)（`dev` 分支；尚无 fork 版本基于它发布）
 
 **开发分支：** [`dev`](https://github.com/aiyou178/openobserve/tree/dev)
 

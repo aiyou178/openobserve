@@ -10,7 +10,7 @@ It is not an official OpenObserve release and does not enable private Enterprise
 
 **Latest fork release:** [`v1.2.0.1`](https://github.com/aiyou178/openobserve/tree/v1.2.0.1), built on upstream [`v1.2.0` / `511456cd`](https://github.com/openobserve/openobserve/tree/v1.2.0)
 
-**Development baseline:** upstream [`v1.3.0` / `ca080989`](https://github.com/openobserve/openobserve/tree/v1.3.0) (the `dev` branch, not yet released)
+**Development baseline:** upstream [`v1.3.0` / `ca080989`](https://github.com/openobserve/openobserve/tree/v1.3.0) (the `dev` branch; no fork release has been published on it yet)
 
 **Development branch:** [`dev`](https://github.com/aiyou178/openobserve/tree/dev)
 
