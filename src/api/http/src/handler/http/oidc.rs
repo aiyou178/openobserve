@@ -242,7 +242,7 @@ pub async fn logout(headers: HeaderMap) -> Response {
     response
 }
 
-pub async fn authenticate(mut request: Request, next: Next) -> Response {
+pub async fn authenticate(mut request: Request, route: Option<&str>, next: Next) -> Response {
     let Ok(settings) = Settings::load().await else {
         return failure(StatusCode::UNAUTHORIZED);
     };
@@ -251,6 +251,7 @@ pub async fn authenticate(mut request: Request, next: Next) -> Response {
         request.headers(),
         request.method(),
         request.uri().path(),
+        route,
     )
     .await
     {

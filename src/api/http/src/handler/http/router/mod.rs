@@ -491,8 +491,12 @@ pub async fn auth_middleware(request: Request, next: Next) -> Response {
     if openobserve_api_common::auth::oidc::has_session_cookie(&parts.headers)
         && !parts.headers.contains_key(header::AUTHORIZATION)
     {
-        return crate::handler::http::oidc::authenticate(Request::from_parts(parts, body), next)
-            .await;
+        return crate::handler::http::oidc::authenticate(
+            Request::from_parts(parts, body),
+            req_data.route.as_deref(),
+            next,
+        )
+        .await;
     }
     let auth_info = match AuthExtractor::from_request_parts(&mut parts, &()).await {
         Ok(info) => info,

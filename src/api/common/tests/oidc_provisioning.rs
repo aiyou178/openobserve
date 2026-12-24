@@ -242,6 +242,7 @@ fn verified_callback_creates_a_usable_session_and_policy_changes_revoke_admissio
                     &identity.email,
                     credential,
                     "default/_json",
+                    Some("/{org_id}/{stream_name}/_json"),
                     &axum::http::Method::POST,
                     false,
                 )
@@ -258,14 +259,21 @@ fn verified_callback_creates_a_usable_session_and_policy_changes_revoke_admissio
                 Router::new()
                     .route("/{org_id}/streams", organization_route.clone())
                     .route("/v2/{org_id}/alerts", organization_route)
+                    .route("/{org_id}/notes", post(|| async { "accepted" }))
+                    .route("/{org_id}/v1/logs", post(|| async { "accepted" }))
                     .layer(middleware::from_fn_with_state(
                         settings.clone(),
                         |State(policy): State<Settings>, request: Request, next: Next| async move {
+                            let route = request
+                                .extensions()
+                                .get::<axum::extract::MatchedPath>()
+                                .map(|matched| matched.as_str().to_owned());
                             if oidc::authorize(
                                 &policy,
                                 request.headers(),
                                 request.method(),
                                 request.uri().path(),
+                                route.as_deref(),
                             )
                             .await
                             .is_err()
@@ -300,6 +308,21 @@ fn verified_callback_creates_a_usable_session_and_policy_changes_revoke_admissio
                 } else {
                     assert_eq!(response.status(), StatusCode::UNAUTHORIZED, "{path}");
                 }
+            }
+            // Same session and CSRF proof: only the ingestion route is refused.
+            for (path, status) in [
+                ("/api/default/notes", StatusCode::OK),
+                ("/api/default/v1/logs", StatusCode::UNAUTHORIZED),
+            ] {
+                let response = client
+                    .post(format!("{api_url}{path}"))
+                    .header(header::COOKIE, headers[header::COOKIE].clone())
+                    .header(header::ORIGIN, "http://127.0.0.1:5080")
+                    .header("x-o2-csrf", session.csrf.clone())
+                    .send()
+                    .await
+                    .unwrap();
+                assert_eq!(response.status(), status, "{path}");
             }
             api_server.abort();
 

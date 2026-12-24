@@ -504,11 +504,12 @@ pub async fn authorize(
     headers: &HeaderMap,
     method: &Method,
     path: &str,
+    route: Option<&str>,
 ) -> Result<Identity, OidcError> {
     let session = session(settings, headers).await?;
     let identity = identity(settings, &session).await?;
     let path = path.trim_start_matches('/');
-    if common::meta::ingestion_routes::classify(method, path).is_some() {
+    if common::meta::ingestion_routes::classify(method, path, route).is_some() {
         return Err(OidcError);
     }
     if headers

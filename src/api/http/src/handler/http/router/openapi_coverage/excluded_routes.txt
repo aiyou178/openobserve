@@ -62,6 +62,8 @@ GET /api/{org_id}/v1/opamp | OpAMP agent protocol
 POST /api/{org_id}/v1/opamp | OpAMP agent protocol
 POST /api/{org_id}/v1development/profiles | second mount of POST /api/{org_id}/v1/profiles
 GET /auth/login | browser-only login redirect
+GET /auth/oidc/bootstrap | browser-only OIDC SSO session bootstrap
+POST /auth/oidc/logout | browser-only OIDC SSO session logout
 GET /config/ | unauthenticated bootstrap of the browser login page
 GET /config/dex_login | browser-only SSO redirect
 GET /config/dex_refresh | browser-only SSO token refresh

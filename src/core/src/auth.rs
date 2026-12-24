@@ -756,19 +756,16 @@ async fn auth_str_from_authorization(headers: &HeaderMap) -> String {
 /// An SSO session never falls back to the legacy cookies; the router's SSO middleware owns it.
 #[cfg(not(feature = "enterprise"))]
 fn has_oidc_session_cookie(headers: &HeaderMap) -> bool {
-    headers
-        .get_all(http::header::COOKIE)
-        .iter()
-        .any(|value| {
-            value.to_str().is_ok_and(|value| {
-                value.split(';').any(|cookie| {
-                    cookie
-                        .trim()
-                        .split_once('=')
-                        .is_some_and(|(name, _)| name == "o2_oidc_session")
-                })
+    headers.get_all(http::header::COOKIE).iter().any(|value| {
+        value.to_str().is_ok_and(|value| {
+            value.split(';').any(|cookie| {
+                cookie
+                    .trim()
+                    .split_once('=')
+                    .is_some_and(|(name, _)| name == "o2_oidc_session")
             })
         })
+    })
 }
 
 pub async fn extract_auth_str_from_headers(headers: &HeaderMap) -> String {
