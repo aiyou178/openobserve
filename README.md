@@ -8,9 +8,7 @@ Thank you to the upstream authors and contributors for building and sharing Open
 This fork adds **generic OpenID Connect (OIDC) single sign-on** to the OSS edition.
 It is not an official OpenObserve release and does not enable private Enterprise code.
 
-**Latest fork release:** [`v1.2.0.1`](https://github.com/aiyou178/openobserve/tree/v1.2.0.1), built on upstream [`v1.2.0` / `511456cd`](https://github.com/openobserve/openobserve/tree/v1.2.0)
-
-**Development baseline:** upstream [`v1.3.0` / `ca080989`](https://github.com/openobserve/openobserve/tree/v1.3.0) (the `dev` branch; no fork release has been published on it yet)
+**Latest fork release:** [`v1.3.0.1`](https://github.com/aiyou178/openobserve/tree/v1.3.0.1), built on upstream [`v1.3.0` / `ca080989`](https://github.com/openobserve/openobserve/tree/v1.3.0)
 
 **Development branch:** [`dev`](https://github.com/aiyou178/openobserve/tree/dev)
 

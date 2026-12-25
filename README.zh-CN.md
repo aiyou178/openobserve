@@ -7,9 +7,7 @@
 本 fork 为 OSS 版本增加**通用 OpenID Connect（OIDC）单点登录支持**，
 不是 OpenObserve 官方发行版，也不启用私有 Enterprise 代码。
 
-**最新 fork 版本：** [`v1.2.0.1`](https://github.com/aiyou178/openobserve/tree/v1.2.0.1)，基于上游 [`v1.2.0` / `511456cd`](https://github.com/openobserve/openobserve/tree/v1.2.0)
-
-**开发基线：** 上游 [`v1.3.0` / `ca080989`](https://github.com/openobserve/openobserve/tree/v1.3.0)（`dev` 分支；尚无 fork 版本基于它发布）
+**最新 fork 版本：** [`v1.3.0.1`](https://github.com/aiyou178/openobserve/tree/v1.3.0.1)，基于上游 [`v1.3.0` / `ca080989`](https://github.com/openobserve/openobserve/tree/v1.3.0)
 
 **开发分支：** [`dev`](https://github.com/aiyou178/openobserve/tree/dev)
 
